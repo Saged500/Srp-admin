@@ -226,6 +226,7 @@
         <label for="durationSelect">مدة الاشتراك</label>
         <select id="durationSelect">
           <option value="0">مدى الحياة (Lifetime)</option>
+          <option value="2">يومين (2 يوم)</option>
           <option value="7">7 أيام</option>
           <option value="30">شهر (30 يوم)</option>
           <option value="365">سنة (365 يوم)</option>
@@ -311,7 +312,8 @@
     }
 
     function durationLabel(days) {
-      if (!days || days <= 0) return "مدى الحياة";
+      if (!days || days <= 0) return "مدى الحياة"
+      if (days === 2) return "يومين";
       if (days === 7) return "7 أيام";
       if (days === 30) return "شهر (30 يوم)";
       if (days === 365) return "سنة (365 يوم)";

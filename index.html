@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SRP Key Generator — لوحة أكواد التفعيل</title>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #080812;
+      --card: rgba(20, 20, 38, 0.88);
+      --border: rgba(168, 85, 247, 0.35);
+      --purple: #a855f7;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(34, 211, 238, 0.18), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.18);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header p { margin: 6px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(10, 10, 22, 0.9);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      border-color: transparent;
+      color: #05050a;
+      font-weight: 700;
+    }
+    button.btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #06060d;
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      box-shadow: 0 6px 20px rgba(168, 85, 247, 0.3);
+    }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.btn-secondary {
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: none;
+    }
+    button.btn-small {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+    }
+    button.btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); box-shadow: none; }
+    button.btn-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); box-shadow: none; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat {
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat .num { font-size: 1.25rem; font-weight: 800; }
+    .stat .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .msg.error { display: block; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .msg.success { display: block; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    .code-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(8, 10, 22, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 8px;
+    }
+    .code-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .code-str { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.96rem; font-weight: 700; letter-spacing: 0.6px; color: #f1f5f9; direction: ltr; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .b-free { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .b-used { background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
+    .b-off { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .code-meta { font-size: 0.76rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    #outputBox { font-family: ui-monospace, SFMono-Regular, monospace; direction: ltr; text-align: left; min-height: 120px; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #10b981; color: #052e16; font-weight: 700;
+      padding: 10px 18px; border-radius: 999px; font-size: 0.85rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4); display: none; z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚡ مولّد أكواد PRO — Screen Recorder Pro</h1>
+      <p>أكواد عشوائية آمنة غير قابلة للتخمين • مرتبطة بـ Firebase Firestore</p>
+    </div>
+
+    <!-- Login View -->
+    <div id="loginCard" class="card">
+      <h2>🔐 تسجيل دخول الأدمن</h2>
+      <label for="email">البريد الإلكتروني للأدمن</label>
+      <input id="email" type="email" placeholder="admin@example.com" autocomplete="username" />
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+      <button id="loginBtn" class="btn">دخول للوحة التحكم</button>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="appView" class="hidden">
+      <div class="stats">
+        <div class="stat"><div id="stTotal" class="num">0</div><div class="lbl">الإجمالي</div></div>
+        <div class="stat"><div id="stFree" class="num" style="color:var(--green)">0</div><div class="lbl">متاح</div></div>
+        <div class="stat"><div id="stUsed" class="num" style="color:var(--cyan)">0</div><div class="lbl">مستخدم</div></div>
+        <div class="stat"><div id="stOff" class="num" style="color:var(--red)">0</div><div class="lbl">موقوف</div></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>🎲 توليد دفعة أكواد جديدة</span>
+          <button id="logoutBtn" class="btn btn-secondary btn-small">خروج</button>
+        </h2>
+
+        <label>عدد الأكواد</label>
+        <div class="chips" id="countChips">
+          <button type="button" class="chip" data-count="1">1</button>
+          <button type="button" class="chip active" data-count="5">5</button>
+          <button type="button" class="chip" data-count="10">10</button>
+          <button type="button" class="chip" data-count="20">20</button>
+          <button type="button" class="chip" data-count="50">50</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <div>
+            <label for="countInput">عدد مخصص (1–100)</label>
+            <input id="countInput" type="number" min="1" max="100" value="5" />
+          </div>
+          <div>
+            <label for="prefixInput">البادئة (Prefix)</label>
+            <input id="prefixInput" type="text" value="SRP" maxlength="6" style="direction:ltr;text-transform:uppercase;" />
+          </div>
+        </div>
+
+        <label for="durationSelect">مدة الاشتراك</label>
+        <select id="durationSelect">
+          <option value="0">مدى الحياة (Lifetime)</option>
+          <option value="7">7 أيام</option>
+          <option value="30">شهر (30 يوم)</option>
+          <option value="365">سنة (365 يوم)</option>
+        </select>
+
+        <button id="genBtn" class="btn">توليد ورفع الأكواد إلى Firebase 🚀</button>
+        <div id="genMsg" class="msg"></div>
+
+        <div id="outputWrap" class="hidden" style="margin-top:14px;">
+          <label>الأكواد المولّدة (جاهزة للنسخ والمشاركة):</label>
+          <textarea id="outputBox" readonly></textarea>
+          <button id="copyAllBtn" class="btn btn-secondary">📋 نسخ كل الأكواد</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📦 الأكواد الموجودة</span>
+          <button id="refreshBtn" class="btn btn-secondary btn-small">تحديث ↻</button>
+        </h2>
+        <div class="chips" id="filterChips" style="margin-bottom:12px;">
+          <button type="button" class="chip active" data-filter="all">الكل</button>
+          <button type="button" class="chip" data-filter="free">متاح</button>
+          <button type="button" class="chip" data-filter="used">مستخدم</button>
+          <button type="button" class="chip" data-filter="off">موقوف</button>
+        </div>
+        <div id="codesList"><p style="color:var(--muted);font-size:0.85rem;text-align:center;">جاري التحميل...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">تم النسخ ✓</div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAjuqyazn_OGgfB9-g1fHjJaz6nb2kRsog",
+      authDomain: "screen-recorder-pro-d1dc1.firebaseapp.com",
+      projectId: "screen-recorder-pro-d1dc1",
+      storageBucket: "screen-recorder-pro-d1dc1.firebasestorage.app",
+      messagingSenderId: "951872106066",
+      appId: "1:951872106066:android:c4b57a6204430b074a398b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const COLLECTION = "activation_codes";
+
+    let allCodes = [];
+    let currentFilter = "all";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 1800);
+    }
+
+    function setMsg(id, text, type) {
+      const el = $(id);
+      el.textContent = text;
+      el.className = "msg " + (type || "");
+      if (!text) el.style.display = "none";
+    }
+
+    function randomChunk(len) {
+      // Unambiguous uppercase characters (no 0/O/1/I)
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = new Uint32Array(len);
+      crypto.getRandomValues(arr);
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[arr[i] % chars.length];
+      }
+      return out;
+    }
+
+    function generateKey(prefix) {
+      const p = (prefix || "SRP").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 6) || "SRP";
+      return `${p}-${randomChunk(4)}-${randomChunk(4)}-${randomChunk(4)}`;
+    }
+
+    function durationLabel(days) {
+      if (!days || days <= 0) return "مدى الحياة";
+      if (days === 7) return "7 أيام";
+      if (days === 30) return "شهر (30 يوم)";
+      if (days === 365) return "سنة (365 يوم)";
+      return `${days} يوم`;
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("تم النسخ ✓");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("تم النسخ ✓");
+      }
+    }
+
+    // Auth state listener
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        $("loginCard").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        loadCodes();
+      } else {
+        $("loginCard").classList.remove("hidden");
+        $("appView").classList.add("hidden");
+      }
+    });
+
+    $("loginBtn").addEventListener("click", async () => {
+      const email = $("email").value.trim();
+      const pass = $("password").value;
+      if (!email || !pass) return setMsg("loginMsg", "اكتب البريد الإلكتروني وكلمة المرور.", "error");
+      $("loginBtn").disabled = true;
+      setMsg("loginMsg", "", "");
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        setMsg("loginMsg", "فشل الدخول: تأكد من البريد وكلمة المرور وتفعيل Email/Password في Firebase.", "error");
+      } finally {
+        $("loginBtn").disabled = false;
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => auth.signOut());
+
+    // Count chips
+    document.querySelectorAll("#countChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#countChips .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        $("countInput").value = chip.dataset.count;
+      });
+    });
+
+    // Filter chips
+    document.querySelectorAll("#filterChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#filterChips .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        renderCodes();
+      });
+    });
+
+    // Generate batch
+    $("genBtn").addEventListener("click", async () => {
+      const count = Math.max(1, Math.min(100, parseInt($("countInput").value, 10) || 1));
+      const durationDays = parseInt($("durationSelect").value, 10) || 0;
+      const prefix = $("prefixInput").value.trim();
+
+      $("genBtn").disabled = true;
+      setMsg("genMsg", "جاري توليد ورفع الأكواد...", "");
+
+      try {
+        const existingIds = new Set(allCodes.map((c) => c.id));
+        const newKeys = [];
+        while (newKeys.length < count) {
+          const k = generateKey(prefix);
+          if (!existingIds.has(k) && !newKeys.includes(k)) {
+            newKeys.push(k);
+          }
+        }
+
+        const batch = db.batch();
+        newKeys.forEach((k) => {
+          const ref = db.collection(COLLECTION).doc(k);
+          batch.set(ref, {
+            active: true,
+            durationDays: durationDays,
+            deviceId: "",
+            expiresAtMs: 0
+          });
+        });
+        await batch.commit();
+
+        $("outputBox").value = newKeys.join("\n");
+        $("outputWrap").classList.remove("hidden");
+        setMsg("genMsg", `تم توليد ورفع ${newKeys.length} كود بنجاح! 🎉`, "success");
+        await loadCodes();
+      } catch (e) {
+        setMsg("genMsg", "خطأ في الرفع: تأكد إنك حدثت قواعد الأمان (Rules) بإيميل الأدمن بتاعك. (" + (e.message || e) + ")", "error");
+      } finally {
+        $("genBtn").disabled = false;
+      }
+    });
+
+    $("copyAllBtn").addEventListener("click", () => {
+      if ($("outputBox").value.trim()) copyText($("outputBox").value.trim());
+    });
+
+    $("refreshBtn").addEventListener("click", loadCodes);
+
+    async function loadCodes() {
+      const listEl = $("codesList");
+      listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">جاري التحميل...</p>`;
+      try {
+        const snap = await db.collection(COLLECTION).get();
+        allCodes = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        allCodes.sort((a, b) => {
+          const aScore = a.active === false ? 2 : (a.deviceId ? 1 : 0);
+          const bScore = b.active === false ? 2 : (b.deviceId ? 1 : 0);
+          return aScore - bScore || a.id.localeCompare(b.id);
+        });
+        updateStats();
+        renderCodes();
+      } catch (e) {
+        listEl.innerHTML = `<p style="color:#fca5a5;font-size:0.85rem;text-align:center;">تعذر تحميل الأكواد — تأكد من قواعد الأمان (Rules) بإيميل الأدمن.</p>`;
+      }
+    }
+
+    function updateStats() {
+      const total = allCodes.length;
+      const off = allCodes.filter((c) => c.active === false).length;
+      const used = allCodes.filter((c) => c.active !== false && c.deviceId).length;
+      const free = allCodes.filter((c) => c.active !== false && !c.deviceId).length;
+      $("stTotal").textContent = total;
+      $("stFree").textContent = free;
+      $("stUsed").textContent = used;
+      $("stOff").textContent = off;
+    }
+
+    function renderCodes() {
+      const listEl = $("codesList");
+      const filtered = allCodes.filter((c) => {
+        if (currentFilter === "free") return c.active !== false && !c.deviceId;
+        if (currentFilter === "used") return c.active !== false && !!c.deviceId;
+        if (currentFilter === "off") return c.active === false;
+        return true;
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">مفيش أكواد في القسم ده.</p>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      filtered.forEach((c) => {
+        const isOff = c.active === false;
+        const isUsed = !isOff && !!c.deviceId;
+        const badgeClass = isOff ? "b-off" : (isUsed ? "b-used" : "b-free");
+        const badgeText = isOff ? "موقوف ⛔" : (isUsed ? "مستخدم 🔒" : "متاح ✓");
+
+        const item = document.createElement("div");
+        item.className = "code-item";
+        item.innerHTML = `
+          <div class="code-top">
+            <span class="code-str">${c.id}</span>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="code-meta">
+            <span>المدة: ${durationLabel(c.durationDays)}</span>
+            <div class="actions">
+              <button class="btn btn-secondary btn-small" data-copy="${c.id}">نسخ</button>
+              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-toggle="${c.id}" data-active="${!isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
+              <button class="btn btn-danger btn-small" data-del="${c.id}">حذف</button>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      listEl.querySelectorAll("[data-copy]").forEach((b) =>
+        b.addEventListener("click", () => copyText(b.dataset.copy))
+      );
+      listEl.querySelectorAll("[data-toggle]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const id = b.dataset.toggle;
+          const nextActive = b.dataset.active === "true";
+          await db.collection(COLLECTION).doc(id).update({ active: nextActive });
+          showToast(nextActive ? "تم التفعيل ✓" : "تم الإيقاف");
+          loadCodes();
+        })
+      );
+      listEl.querySelectorAll("[data-del]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const id = b.dataset.del;
+          if (!confirm(`متأكد إنك عايز تحذف الكود ${id}؟`)) return;
+          await db.collection(COLLECTION).doc(id).delete();
+          showToast("تم الحذف");
+          loadCodes();
+        })
+      );
+    }
+  </script>
+</body>
+</html>

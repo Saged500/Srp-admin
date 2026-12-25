@@ -490,7 +490,7 @@
             <span>المدة: ${durationLabel(c.durationDays)}</span>
             <div class="actions">
               <button class="btn btn-secondary btn-small" data-copy="${c.id}">نسخ</button>
-              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-toggle="${c.id}" data-active="${!isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
+              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-toggle="${c.id}" data-active="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
               <button class="btn btn-danger btn-small" data-del="${c.id}">حذف</button>
             </div>
           </div>

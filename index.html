@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SRP Key Generator — لوحة أكواد التفعيل</title>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -258,7 +260,31 @@
     </div>
   </div>
 
-  <div id="toast" class="toast">تم النسخ ✓</div>
+  <div id="toast" class="toast">تم النسخ ✓
+    <div class="card">
+      <h2 style="margin:0 0 10px;font-size:1.05rem;">التفعيل المباشر بالـ Device ID (بدون كود)</h2>
+      <div class="field">
+        <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
+        <input id="deviceIdInput" type="text" placeholder="الصق معرّف الجهاز هنا" />
+      </div>
+      <div class="field">
+        <label for="deviceNameInput">اسم العميل / ملاحظة (اختياري)</label>
+        <input id="deviceNameInput" type="text" placeholder="مثال: أحمد - موبايل Realme" />
+      </div>
+      <div class="field">
+        <label for="deviceDurationSelect">مدة الاشتراك</label>
+        <select id="deviceDurationSelect">
+          <option value="2">يومين</option>
+          <option value="30" selected>شهر (30 يوم)</option>
+          <option value="365">سنة (365 يوم)</option>
+          <option value="0">مدى الحياة</option>
+        </select>
+      </div>
+      <button id="btnActivateDevice" class="btn btn-primary" style="width:100%;">تفعيل الجهاز الآن ✓</button>
+      <div id="devicesList" style="margin-top:12px;"></div>
+    </div>
+
+  </div>
 
   <script>
     const firebaseConfig = {
@@ -312,7 +338,7 @@
     }
 
     function durationLabel(days) {
-      if (!days || days <= 0) return "مدى الحياة"
+      if (!days || days <= 0) return "مدى الحياة";
       if (days === 2) return "يومين";
       if (days === 7) return "7 أيام";
       if (days === 30) return "شهر (30 يوم)";
@@ -341,6 +367,7 @@
         $("loginCard").classList.add("hidden");
         $("appView").classList.remove("hidden");
         loadCodes();
+      if (typeof loadDevices === 'function') loadDevices();
       } else {
         $("loginCard").classList.remove("hidden");
         $("appView").classList.add("hidden");
@@ -520,6 +547,102 @@
         })
       );
     }
+
+    const DEVICE_COLLECTION = "device_activations";
+    let allDevices = [];
+
+    async function loadDevices() {
+      const listEl = $("devicesList");
+      if (!listEl || !db) return;
+      try {
+        const snap = await db.collection(DEVICE_COLLECTION).get();
+        allDevices = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderDevices();
+      } catch (e) {
+        listEl.innerHTML = `<p style="color:#f87171;font-size:0.82rem;text-align:center;">تأكد من إضافة قاعدة device_activations في Firestore Rules.</p>`;
+      }
+    }
+
+    function renderDevices() {
+      const listEl = $("devicesList");
+      if (!listEl) return;
+      if (!allDevices.length) {
+        listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">لا توجد أجهزة مفعّلة بالـ ID بعد.</p>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      allDevices.forEach((d) => {
+        const isOff = d.active === false;
+        const badgeClass = isOff ? "b-off" : "b-free";
+        const badgeText = isOff ? "موقوف ⛔" : "مفعّل ✓";
+        const nameText = d.customerName ? ` • ${d.customerName}` : "";
+        const item = document.createElement("div");
+        item.className = "code-item";
+        item.innerHTML = `
+          <div class="code-top">
+            <span class="code-str" style="font-size:0.78rem;word-break:break-all;">${d.id}</span>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="code-meta">
+            <span>المدة: ${durationLabel(d.durationDays || 0)}${nameText}</span>
+            <div class="actions">
+              <button class="btn btn-secondary btn-small" data-dcopy="${d.id}">نسخ</button>
+              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-dtoggle="${d.id}" data-dactive="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
+              <button class="btn btn-danger btn-small" data-ddel="${d.id}">حذف</button>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+      listEl.querySelectorAll("[data-dcopy]").forEach((b) =>
+        b.addEventListener("click", () => copyText(b.dataset.dcopy))
+      );
+      listEl.querySelectorAll("[data-dtoggle]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const id = b.dataset.dtoggle;
+          const nextActive = b.dataset.dactive === "true";
+          await db.collection(DEVICE_COLLECTION).doc(id).update({ active: nextActive });
+          showToast(nextActive ? "تم تفعيل الجهاز ✓" : "تم إيقاف الجهاز");
+          loadDevices();
+        })
+      );
+      listEl.querySelectorAll("[data-ddel]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const id = b.dataset.ddel;
+          if (!confirm(`متأكد إنك عايز تحذف الجهاز ${id}؟`)) return;
+          await db.collection(DEVICE_COLLECTION).doc(id).delete();
+          showToast("تم حذف الجهاز");
+          loadDevices();
+        })
+      );
+    }
+
+    const btnActDev = $("btnActivateDevice");
+    if (btnActDev) {
+      btnActDev.addEventListener("click", async () => {
+        const id = ($("deviceIdInput").value || "").trim().toLowerCase();
+        const customerName = ($("deviceNameInput").value || "").trim();
+        const days = parseInt($("deviceDurationSelect").value, 10) || 0;
+        if (id.length < 8) {
+          showToast("أدخل Device ID صحيح");
+          return;
+        }
+        const now = Date.now();
+        const expiresAtMs = days > 0 ? now + days * 24 * 60 * 60 * 1000 : 0;
+        await db.collection(DEVICE_COLLECTION).doc(id).set({
+          active: true,
+          durationDays: days,
+          expiresAtMs,
+          customerName,
+          activatedAtMs: now
+        });
+        $("deviceIdInput").value = "";
+        $("deviceNameInput").value = "";
+        showToast("تم تفعيل الجهاز بنجاح ✓");
+        loadDevices();
+      });
+    }
+
   </script>
 </body>
 </html>

@@ -126,6 +126,7 @@
     }
     button.btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); box-shadow: none; }
     button.btn-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); box-shadow: none; }
+    button.btn-edit { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); box-shadow: none; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat {
       background: var(--card);
@@ -161,7 +162,9 @@
     .b-free { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
     .b-used { background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
     .b-off { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .b-exp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     .code-meta { font-size: 0.76rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .meta-info { display: flex; flex-direction: column; gap: 2px; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .hidden { display: none !important; }
     #outputBox { font-family: ui-monospace, SFMono-Regular, monospace; direction: ltr; text-align: left; min-height: 120px; }
@@ -169,7 +172,58 @@
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
       background: #10b981; color: #052e16; font-weight: 700;
       padding: 10px 18px; border-radius: 999px; font-size: 0.85rem;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4); display: none; z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4); display: none; z-index: 1200;
+    }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 10, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1100;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(18, 18, 36, 0.98);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+    .modal-box h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-target {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+      background: rgba(8, 10, 22, 0.9);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 8px;
+    }
+    .modal-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 5px;
     }
   </style>
 </head>
@@ -193,36 +247,6 @@
 
     <!-- Dashboard View -->
     <div id="appView" class="hidden">
-      <div class="stats">
-        <div class="stat"><div id="stTotal" class="num">0</div><div class="lbl">الإجمالي</div></div>
-        <div class="stat"><div id="stFree" class="num" style="color:var(--green)">0</div><div class="lbl">متاح</div></div>
-        <div class="stat"><div id="stUsed" class="num" style="color:var(--cyan)">0</div><div class="lbl">مستخدم</div></div>
-        <div class="stat"><div id="stOff" class="num" style="color:var(--red)">0</div><div class="lbl">موقوف</div></div>
-      </div>
-
-      <div class="card">
-      <h2 style="margin:0 0 10px;font-size:1.05rem;">التفعيل المباشر بالـ Device ID (بدون كود)</h2>
-      <div class="field">
-        <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
-        <input id="deviceIdInput" type="text" placeholder="الصق معرّف الجهاز هنا" />
-      </div>
-      <div class="field">
-        <label for="deviceNameInput">اسم العميل / ملاحظة (اختياري)</label>
-        <input id="deviceNameInput" type="text" placeholder="مثال: أحمد - موبايل Realme" />
-      </div>
-      <div class="field">
-        <label for="deviceDurationSelect">مدة الاشتراك</label>
-        <select id="deviceDurationSelect">
-          <option value="2">يومين</option>
-          <option value="30" selected>شهر (30 يوم)</option>
-          <option value="365">سنة (365 يوم)</option>
-          <option value="0">مدى الحياة</option>
-        </select>
-      </div>
-      <button id="btnActivateDevice" class="btn btn-primary" style="width:100%;">تفعيل الجهاز الآن ✓</button>
-      <div id="devicesList" style="margin-top:12px;"></div>
-    </div>
-
       <div class="card">
         <h2>
           <span>🎲 توليد دفعة أكواد جديدة</span>
@@ -252,10 +276,16 @@
         <select id="durationSelect">
           <option value="0">مدى الحياة (Lifetime)</option>
           <option value="2">يومين (2 يوم)</option>
-          <option value="7">7 أيام</option>
+          <option value="7">أسبوع (7 أيام)</option>
           <option value="30">شهر (30 يوم)</option>
           <option value="365">سنة (365 يوم)</option>
+          <option value="custom">عدد أيام مخصص...</option>
         </select>
+
+        <div id="codeCustomDaysWrap" class="hidden">
+          <label for="codeCustomDays">اكتب عدد الأيام لصلاحية الكود</label>
+          <input id="codeCustomDays" type="number" min="1" max="36500" placeholder="مثال: 15 أو 45 أو 90" inputmode="numeric" />
+        </div>
 
         <button id="genBtn" class="btn">توليد ورفع الأكواد إلى Firebase 🚀</button>
         <div id="genMsg" class="msg"></div>
@@ -272,6 +302,12 @@
           <span>📦 الأكواد الموجودة</span>
           <button id="refreshBtn" class="btn btn-secondary btn-small">تحديث ↻</button>
         </h2>
+        <div class="stats" style="margin-bottom:10px;">
+          <div class="stat"><div id="stTotal" class="num">0</div><div class="lbl">الإجمالي</div></div>
+          <div class="stat"><div id="stFree" class="num" style="color:var(--green)">0</div><div class="lbl">متاح</div></div>
+          <div class="stat"><div id="stUsed" class="num" style="color:var(--cyan)">0</div><div class="lbl">مستخدم</div></div>
+          <div class="stat"><div id="stOff" class="num" style="color:var(--red)">0</div><div class="lbl">موقوف</div></div>
+        </div>
         <div class="chips" id="filterChips" style="margin-bottom:12px;">
           <button type="button" class="chip active" data-filter="all">الكل</button>
           <button type="button" class="chip" data-filter="free">متاح</button>
@@ -279,6 +315,110 @@
           <button type="button" class="chip" data-filter="off">موقوف</button>
         </div>
         <div id="codesList"><p style="color:var(--muted);font-size:0.85rem;text-align:center;">جاري التحميل...</p></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:1.05rem;">التفعيل المباشر بالـ Device ID (بدون كود)</h2>
+        <div class="field">
+          <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
+          <input id="deviceIdInput" type="text" placeholder="الصق معرّف الجهاز هنا" />
+        </div>
+        <div class="field">
+          <label for="deviceNameInput">اسم العميل / ملاحظة (اختياري)</label>
+          <input id="deviceNameInput" type="text" placeholder="مثال: أحمد - موبايل Realme" />
+        </div>
+        <div class="field">
+          <label for="deviceDurationSelect">مدة الاشتراك</label>
+          <select id="deviceDurationSelect">
+            <option value="2">يومين (2 يوم)</option>
+            <option value="7">أسبوع (7 أيام)</option>
+            <option value="30" selected>شهر (30 يوم)</option>
+            <option value="365">سنة (365 يوم)</option>
+            <option value="0">مدى الحياة</option>
+            <option value="custom">عدد أيام مخصص...</option>
+          </select>
+        </div>
+        <div id="deviceCustomDaysWrap" class="field hidden">
+          <label for="deviceCustomDays">اكتب عدد الأيام (مثال: 10 أو 45 أو 90)</label>
+          <input id="deviceCustomDays" type="number" min="1" max="36500" placeholder="مثال: 14" inputmode="numeric" />
+        </div>
+        <button id="btnActivateDevice" class="btn btn-primary" style="width:100%;">تفعيل الجهاز الآن ✓</button>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📱 الأجهزة المفعّلة (Device ID)</span>
+          <button id="refreshDevicesBtn" class="btn btn-secondary btn-small">تحديث ↻</button>
+        </h2>
+        <div class="stats" style="margin-bottom:10px;">
+          <div class="stat"><div id="dstTotal" class="num">0</div><div class="lbl">الإجمالي</div></div>
+          <div class="stat"><div id="dstActive" class="num" style="color:var(--green)">0</div><div class="lbl">مفعّل</div></div>
+          <div class="stat"><div id="dstExp" class="num" style="color:var(--amber)">0</div><div class="lbl">منتهي</div></div>
+          <div class="stat"><div id="dstOff" class="num" style="color:var(--red)">0</div><div class="lbl">موقوف</div></div>
+        </div>
+        <div class="chips" id="deviceFilterChips" style="margin-bottom:12px;">
+          <button type="button" class="chip active" data-dfilter="all">الكل</button>
+          <button type="button" class="chip" data-dfilter="active">مفعّل</button>
+          <button type="button" class="chip" data-dfilter="expired">منتهي</button>
+          <button type="button" class="chip" data-dfilter="off">موقوف</button>
+        </div>
+        <div id="devicesList"><p style="color:var(--muted);font-size:0.85rem;text-align:center;">جاري التحميل...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit / Extend Duration Modal -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>
+        <span id="editModalTitle">✏️ تعديل مدة التفعيل</span>
+        <button id="editCloseBtn" type="button" class="btn btn-secondary btn-small">إغلاق</button>
+      </h3>
+      <div id="editTargetId" class="modal-target"></div>
+      <div id="editCurrentInfo" class="modal-sub"></div>
+
+      <div id="editExtendSection">
+        <label>تزويد سريع فوق المدة الحالية:</label>
+        <div class="chips">
+          <button type="button" class="chip" data-add-days="2">+2 يوم</button>
+          <button type="button" class="chip" data-add-days="7">+7 أيام</button>
+          <button type="button" class="chip" data-add-days="30">+30 يوم</button>
+          <button type="button" class="chip" data-add-days="365">+سنة</button>
+        </div>
+      </div>
+
+      <label style="margin-top:12px;">تعيين مدة جديدة:</label>
+      <div class="chips" id="editPresetChips">
+        <button type="button" class="chip" data-set-days="2">يومين</button>
+        <button type="button" class="chip" data-set-days="7">أسبوع</button>
+        <button type="button" class="chip" data-set-days="30">شهر</button>
+        <button type="button" class="chip" data-set-days="365">سنة</button>
+        <button type="button" class="chip" data-set-days="0">مدى الحياة</button>
+      </div>
+
+      <label for="editDaysInput">أو اكتب عدد الأيام بنفسك (0 = مدى الحياة)</label>
+      <input id="editDaysInput" type="number" min="0" max="36500" placeholder="مثال: 7 أو 15 أو 45" inputmode="numeric" />
+      <div id="editHint" class="hint"></div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="editSaveSetBtn" type="button" class="btn" style="margin-top:0;">حفظ المدة من الآن</button>
+        <button id="editSaveAddBtn" type="button" class="btn btn-secondary" style="margin-top:0;">إضافة فوق المتبقي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal (replaces native confirm() which is blocked in WebViews) -->
+  <div id="deleteModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>
+        <span id="delModalTitle">تأكيد الحذف</span>
+        <button id="delCancelTopBtn" type="button" class="btn btn-secondary btn-small">إلغاء</button>
+      </h3>
+      <div id="delTargetId" class="modal-target"></div>
+      <div id="delModalDesc" class="modal-sub">متأكد إنك عايز تحذف العنصر ده نهائياً؟</div>
+      <div class="row" style="margin-top:12px;">
+        <button id="delConfirmBtn" type="button" class="btn btn-danger" style="margin-top:0;">حذف نهائي 🗑️</button>
+        <button id="delCancelBtn" type="button" class="btn btn-secondary" style="margin-top:0;">إلغاء</button>
       </div>
     </div>
   </div>
@@ -299,9 +439,14 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
     const COLLECTION = "activation_codes";
+    const DEVICE_COLLECTION = "device_activations";
+    const DAY_MS = 24 * 60 * 60 * 1000;
 
     let allCodes = [];
+    let allDevices = [];
     let currentFilter = "all";
+    let currentDeviceFilter = "all";
+    let editTarget = null; // { type: 'code' | 'device', item: object }
 
     const $ = (id) => document.getElementById(id);
 
@@ -309,7 +454,7 @@
       const t = $("toast");
       t.textContent = text;
       t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 1800);
+      setTimeout(() => { t.style.display = "none"; }, 1900);
     }
 
     function setMsg(id, text, type) {
@@ -317,6 +462,15 @@
       el.textContent = text;
       el.className = "msg " + (type || "");
       if (!text) el.style.display = "none";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function randomChunk(len) {
@@ -345,6 +499,47 @@
       return `${days} يوم`;
     }
 
+    function formatDate(ms) {
+      if (!ms || ms <= 0) return "";
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function isExpiredItem(item) {
+      return item && item.active !== false && item.expiresAtMs > 0 && Date.now() >= item.expiresAtMs;
+    }
+
+    function resolveSelectedDuration(selectId, customInputId) {
+      const val = $(selectId).value;
+      if (val === "custom") {
+        const raw = parseInt($(customInputId).value, 10);
+        if (!Number.isFinite(raw) || raw < 1 || raw > 36500) {
+          return { ok: false, error: "اكتب عدد أيام صحيح بين 1 و 36500" };
+        }
+        return { ok: true, days: raw };
+      }
+      return { ok: true, days: parseInt(val, 10) || 0 };
+    }
+
+    function wireCustomDurationSelect(selectId, wrapId, inputId) {
+      const sel = $(selectId);
+      const wrap = $(wrapId);
+      const inp = $(inputId);
+      if (!sel || !wrap) return;
+      const sync = () => {
+        const isCustom = sel.value === "custom";
+        wrap.classList.toggle("hidden", !isCustom);
+        if (isCustom && inp) inp.focus();
+      };
+      sel.addEventListener("change", sync);
+    }
+
+    wireCustomDurationSelect("deviceDurationSelect", "deviceCustomDaysWrap", "deviceCustomDays");
+    wireCustomDurationSelect("durationSelect", "codeCustomDaysWrap", "codeCustomDays");
+
     async function copyText(text) {
       try {
         await navigator.clipboard.writeText(text);
@@ -366,7 +561,7 @@
         $("loginCard").classList.add("hidden");
         $("appView").classList.remove("hidden");
         loadCodes();
-      if (typeof loadDevices === 'function') loadDevices();
+        loadDevices();
       } else {
         $("loginCard").classList.remove("hidden");
         $("appView").classList.add("hidden");
@@ -409,10 +604,25 @@
       });
     });
 
+    // Device filter chips
+    document.querySelectorAll("#deviceFilterChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#deviceFilterChips .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentDeviceFilter = chip.dataset.dfilter;
+        renderDevices();
+      });
+    });
+
     // Generate batch
     $("genBtn").addEventListener("click", async () => {
       const count = Math.max(1, Math.min(100, parseInt($("countInput").value, 10) || 1));
-      const durationDays = parseInt($("durationSelect").value, 10) || 0;
+      const dur = resolveSelectedDuration("durationSelect", "codeCustomDays");
+      if (!dur.ok) {
+        setMsg("genMsg", dur.error, "error");
+        return;
+      }
+      const durationDays = dur.days;
       const prefix = $("prefixInput").value.trim();
 
       $("genBtn").disabled = true;
@@ -442,7 +652,7 @@
 
         $("outputBox").value = newKeys.join("\n");
         $("outputWrap").classList.remove("hidden");
-        setMsg("genMsg", `تم توليد ورفع ${newKeys.length} كود بنجاح! 🎉`, "success");
+        setMsg("genMsg", `تم توليد ورفع ${newKeys.length} كود (${durationLabel(durationDays)}) بنجاح! 🎉`, "success");
         await loadCodes();
       } catch (e) {
         setMsg("genMsg", "خطأ في الرفع: تأكد إنك حدثت قواعد الأمان (Rules) بإيميل الأدمن بتاعك. (" + (e.message || e) + ")", "error");
@@ -456,6 +666,7 @@
     });
 
     $("refreshBtn").addEventListener("click", loadCodes);
+    $("refreshDevicesBtn").addEventListener("click", loadDevices);
 
     async function loadCodes() {
       const listEl = $("codesList");
@@ -501,29 +712,43 @@
       listEl.innerHTML = "";
       filtered.forEach((c) => {
         const isOff = c.active === false;
+        const isExp = isExpiredItem(c);
         const isUsed = !isOff && !!c.deviceId;
-        const badgeClass = isOff ? "b-off" : (isUsed ? "b-used" : "b-free");
-        const badgeText = isOff ? "موقوف ⛔" : (isUsed ? "مستخدم 🔒" : "متاح ✓");
+        const badgeClass = isOff ? "b-off" : (isExp ? "b-exp" : (isUsed ? "b-used" : "b-free"));
+        const badgeText = isOff ? "موقوف ⛔" : (isExp ? "منتهي ⌛" : (isUsed ? "مستخدم 🔒" : "متاح ✓"));
+        const expText = c.expiresAtMs > 0
+          ? `<span>ينتهي: ${formatDate(c.expiresAtMs)}</span>`
+          : (isUsed ? `<span>مدى الحياة</span>` : "");
 
         const item = document.createElement("div");
         item.className = "code-item";
         item.innerHTML = `
           <div class="code-top">
-            <span class="code-str">${c.id}</span>
+            <span class="code-str">${escapeHtml(c.id)}</span>
             <span class="badge ${badgeClass}">${badgeText}</span>
           </div>
           <div class="code-meta">
-            <span>المدة: ${durationLabel(c.durationDays)}</span>
+            <div class="meta-info">
+              <span>المدة: ${durationLabel(c.durationDays)}</span>
+              ${expText}
+            </div>
             <div class="actions">
-              <button class="btn btn-secondary btn-small" data-copy="${c.id}">نسخ</button>
-              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-toggle="${c.id}" data-active="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
-              <button class="btn btn-danger btn-small" data-del="${c.id}">حذف</button>
+              <button class="btn btn-edit btn-small" data-edit-code="${escapeHtml(c.id)}">تعديل المدة</button>
+              <button class="btn btn-secondary btn-small" data-copy="${escapeHtml(c.id)}">نسخ</button>
+              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-toggle="${escapeHtml(c.id)}" data-active="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
+              <button class="btn btn-danger btn-small" data-del="${escapeHtml(c.id)}">حذف</button>
             </div>
           </div>
         `;
         listEl.appendChild(item);
       });
 
+      listEl.querySelectorAll("[data-edit-code]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const item = allCodes.find((x) => x.id === b.dataset.editCode);
+          if (item) openEditModal("code", item);
+        })
+      );
       listEl.querySelectorAll("[data-copy]").forEach((b) =>
         b.addEventListener("click", () => copyText(b.dataset.copy))
       );
@@ -537,62 +762,98 @@
         })
       );
       listEl.querySelectorAll("[data-del]").forEach((b) =>
-        b.addEventListener("click", async () => {
-          const id = b.dataset.del;
-          if (!confirm(`متأكد إنك عايز تحذف الكود ${id}؟`)) return;
-          await db.collection(COLLECTION).doc(id).delete();
-          showToast("تم الحذف");
-          loadCodes();
+        b.addEventListener("click", () => {
+          openDeleteModal("code", b.dataset.del);
         })
       );
     }
 
-    const DEVICE_COLLECTION = "device_activations";
-    let allDevices = [];
-
     async function loadDevices() {
       const listEl = $("devicesList");
       if (!listEl || !db) return;
+      listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">جاري التحميل...</p>`;
       try {
         const snap = await db.collection(DEVICE_COLLECTION).get();
         allDevices = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        allDevices.sort((a, b) => {
+          const aScore = a.active === false ? 2 : (isExpiredItem(a) ? 1 : 0);
+          const bScore = b.active === false ? 2 : (isExpiredItem(b) ? 1 : 0);
+          return aScore - bScore || (b.activatedAtMs || 0) - (a.activatedAtMs || 0) || a.id.localeCompare(b.id);
+        });
+        updateDeviceStats();
         renderDevices();
       } catch (e) {
         listEl.innerHTML = `<p style="color:#f87171;font-size:0.82rem;text-align:center;">تأكد من إضافة قاعدة device_activations في Firestore Rules.</p>`;
       }
     }
 
+    function updateDeviceStats() {
+      const total = allDevices.length;
+      const off = allDevices.filter((d) => d.active === false).length;
+      const exp = allDevices.filter((d) => isExpiredItem(d)).length;
+      const act = allDevices.filter((d) => d.active !== false && !isExpiredItem(d)).length;
+      $("dstTotal").textContent = total;
+      $("dstActive").textContent = act;
+      $("dstExp").textContent = exp;
+      $("dstOff").textContent = off;
+    }
+
     function renderDevices() {
       const listEl = $("devicesList");
       if (!listEl) return;
+      const filtered = allDevices.filter((d) => {
+        if (currentDeviceFilter === "active") return d.active !== false && !isExpiredItem(d);
+        if (currentDeviceFilter === "expired") return isExpiredItem(d);
+        if (currentDeviceFilter === "off") return d.active === false;
+        return true;
+      });
       if (!allDevices.length) {
         listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">لا توجد أجهزة مفعّلة بالـ ID بعد.</p>`;
         return;
       }
+      if (!filtered.length) {
+        listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;text-align:center;">مفيش أجهزة في القسم ده.</p>`;
+        return;
+      }
       listEl.innerHTML = "";
-      allDevices.forEach((d) => {
+      filtered.forEach((d) => {
         const isOff = d.active === false;
-        const badgeClass = isOff ? "b-off" : "b-free";
-        const badgeText = isOff ? "موقوف ⛔" : "مفعّل ✓";
-        const nameText = d.customerName ? ` • ${d.customerName}` : "";
+        const isExp = isExpiredItem(d);
+        const badgeClass = isOff ? "b-off" : (isExp ? "b-exp" : "b-free");
+        const badgeText = isOff ? "موقوف ⛔" : (isExp ? "منتهي ⌛" : "مفعّل ✓");
+        const nameText = d.customerName ? ` • ${escapeHtml(d.customerName)}` : "";
+        const expText = d.expiresAtMs > 0
+          ? `<span>ينتهي: ${formatDate(d.expiresAtMs)}</span>`
+          : `<span>مدى الحياة</span>`;
+
         const item = document.createElement("div");
         item.className = "code-item";
         item.innerHTML = `
           <div class="code-top">
-            <span class="code-str" style="font-size:0.78rem;word-break:break-all;">${d.id}</span>
+            <span class="code-str" style="font-size:0.78rem;word-break:break-all;">${escapeHtml(d.id)}</span>
             <span class="badge ${badgeClass}">${badgeText}</span>
           </div>
           <div class="code-meta">
-            <span>المدة: ${durationLabel(d.durationDays || 0)}${nameText}</span>
+            <div class="meta-info">
+              <span>المدة: ${durationLabel(d.durationDays || 0)}${nameText}</span>
+              ${expText}
+            </div>
             <div class="actions">
-              <button class="btn btn-secondary btn-small" data-dcopy="${d.id}">نسخ</button>
-              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-dtoggle="${d.id}" data-dactive="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
-              <button class="btn btn-danger btn-small" data-ddel="${d.id}">حذف</button>
+              <button class="btn btn-edit btn-small" data-edit-device="${escapeHtml(d.id)}">تعديل المدة</button>
+              <button class="btn btn-secondary btn-small" data-dcopy="${escapeHtml(d.id)}">نسخ</button>
+              <button class="btn btn-small ${isOff ? 'btn-ok' : 'btn-danger'}" data-dtoggle="${escapeHtml(d.id)}" data-dactive="${isOff}">${isOff ? 'تفعيل' : 'إيقاف'}</button>
+              <button class="btn btn-danger btn-small" data-ddel="${escapeHtml(d.id)}">حذف</button>
             </div>
           </div>
         `;
         listEl.appendChild(item);
       });
+      listEl.querySelectorAll("[data-edit-device]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const item = allDevices.find((x) => x.id === b.dataset.editDevice);
+          if (item) openEditModal("device", item);
+        })
+      );
       listEl.querySelectorAll("[data-dcopy]").forEach((b) =>
         b.addEventListener("click", () => copyText(b.dataset.dcopy))
       );
@@ -606,12 +867,8 @@
         })
       );
       listEl.querySelectorAll("[data-ddel]").forEach((b) =>
-        b.addEventListener("click", async () => {
-          const id = b.dataset.ddel;
-          if (!confirm(`متأكد إنك عايز تحذف الجهاز ${id}؟`)) return;
-          await db.collection(DEVICE_COLLECTION).doc(id).delete();
-          showToast("تم حذف الجهاز");
-          loadDevices();
+        b.addEventListener("click", () => {
+          openDeleteModal("device", b.dataset.ddel);
         })
       );
     }
@@ -621,13 +878,18 @@
       btnActDev.addEventListener("click", async () => {
         const id = ($("deviceIdInput").value || "").trim().toLowerCase();
         const customerName = ($("deviceNameInput").value || "").trim();
-        const days = parseInt($("deviceDurationSelect").value, 10) || 0;
+        const dur = resolveSelectedDuration("deviceDurationSelect", "deviceCustomDays");
         if (id.length < 8) {
           showToast("أدخل Device ID صحيح");
           return;
         }
+        if (!dur.ok) {
+          showToast(dur.error);
+          return;
+        }
+        const days = dur.days;
         const now = Date.now();
-        const expiresAtMs = days > 0 ? now + days * 24 * 60 * 60 * 1000 : 0;
+        const expiresAtMs = days > 0 ? now + days * DAY_MS : 0;
         await db.collection(DEVICE_COLLECTION).doc(id).set({
           active: true,
           durationDays: days,
@@ -637,11 +899,174 @@
         });
         $("deviceIdInput").value = "";
         $("deviceNameInput").value = "";
-        showToast("تم تفعيل الجهاز بنجاح ✓");
+        showToast(`تم تفعيل الجهاز (${durationLabel(days)}) ✓`);
         loadDevices();
       });
     }
 
+    // ---- Edit / Extend Duration Modal ----
+    function openEditModal(type, item) {
+      editTarget = { type, item };
+      const isCode = type === "code";
+      const isActivated = isCode ? !!item.deviceId : true;
+      const hasFiniteExpiry = isActivated && item.expiresAtMs > 0;
+
+      $("editModalTitle").textContent = isCode ? "✏️ تعديل مدة الكود" : "✏️ تعديل مدة الجهاز (ID)";
+      $("editTargetId").textContent = item.id;
+
+      let info = `المدة الحالية: ${durationLabel(item.durationDays || 0)}`;
+      if (hasFiniteExpiry) {
+        info += ` • ينتهي: ${formatDate(item.expiresAtMs)}`;
+        if (Date.now() >= item.expiresAtMs) info += " (منتهي)";
+      } else if (isActivated) {
+        info += " • مدى الحياة";
+      } else {
+        info += " • لم يُستخدم بعد (تبدأ المدة عند التفعيل)";
+      }
+      $("editCurrentInfo").textContent = info;
+      $("editDaysInput").value = item.durationDays || 0;
+
+      $("editExtendSection").classList.toggle("hidden", !hasFiniteExpiry);
+      $("editSaveAddBtn").classList.toggle("hidden", !hasFiniteExpiry);
+      $("editSaveSetBtn").textContent = isActivated ? "حفظ المدة من الآن" : "حفظ المدة الجديدة";
+      $("editHint").textContent = isActivated
+        ? "تعديل المدة بيسمّع فوراً على موبايل العميل بدون ما يكتب الكود تاني."
+        : "الكود لسه متاح — هتتطبق المدة الجديدة أول ما العميل يفعّله.";
+
+      $("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      $("editModal").classList.add("hidden");
+      editTarget = null;
+    }
+
+    async function applyDurationUpdate(mode, overrideDays) {
+      if (!editTarget) return;
+      const { type, item } = editTarget;
+      const isCode = type === "code";
+      const col = isCode ? COLLECTION : DEVICE_COLLECTION;
+      const isActivated = isCode ? !!item.deviceId : true;
+
+      const raw = overrideDays !== undefined ? overrideDays : parseInt($("editDaysInput").value, 10);
+      if (!Number.isFinite(raw) || raw < 0 || raw > 36500) {
+        showToast("اكتب رقم أيام صحيح (0 = مدى الحياة)");
+        return;
+      }
+
+      const now = Date.now();
+      let updates = {};
+
+      if (mode === "add") {
+        if (raw <= 0) {
+          showToast("اكتب عدد أيام أكبر من 0 للإضافة");
+          return;
+        }
+        const baseMs = item.expiresAtMs > now ? item.expiresAtMs : now;
+        const newExpiry = baseMs + raw * DAY_MS;
+        const newDays = Math.max(1, Math.round((newExpiry - now) / DAY_MS));
+        updates = {
+          expiresAtMs: newExpiry,
+          durationDays: (item.durationDays || 0) + raw,
+          active: true
+        };
+        await db.collection(col).doc(item.id).update(updates);
+        showToast(`تمت إضافة +${raw} يوم (ينتهي ${formatDate(newExpiry)}) ✓`);
+      } else {
+        if (!isActivated) {
+          updates = {
+            durationDays: raw,
+            expiresAtMs: 0
+          };
+          await db.collection(col).doc(item.id).update(updates);
+          showToast(`تم تعديل مدة الكود إلى ${durationLabel(raw)} ✓`);
+        } else {
+          const newExpiry = raw > 0 ? now + raw * DAY_MS : 0;
+          updates = {
+            durationDays: raw,
+            expiresAtMs: newExpiry,
+            active: true
+          };
+          await db.collection(col).doc(item.id).update(updates);
+          showToast(
+            raw > 0
+              ? `تم تعديل المدة إلى ${durationLabel(raw)} (ينتهي ${formatDate(newExpiry)}) ✓`
+              : "تم تحويل الاشتراك إلى مدى الحياة ✓"
+          );
+        }
+      }
+
+      closeEditModal();
+      if (isCode) {
+        loadCodes();
+      } else {
+        loadDevices();
+      }
+    }
+
+    $("editCloseBtn").addEventListener("click", closeEditModal);
+    $("editModal").addEventListener("click", (e) => {
+      if (e.target === $("editModal")) closeEditModal();
+    });
+
+    document.querySelectorAll("[data-add-days]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const add = parseInt(btn.dataset.addDays, 10);
+        applyDurationUpdate("add", add);
+      });
+    });
+
+    document.querySelectorAll("#editPresetChips [data-set-days]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("editDaysInput").value = btn.dataset.setDays;
+      });
+    });
+
+    $("editSaveSetBtn").addEventListener("click", () => applyDurationUpdate("set"));
+    $("editSaveAddBtn").addEventListener("click", () => applyDurationUpdate("add"));
+
+    // ---- Delete Confirmation Modal (works in all browsers & embedded WebViews) ----
+    let deleteTarget = null; // { type: 'code' | 'device', id: string }
+
+    function openDeleteModal(type, id) {
+      deleteTarget = { type, id };
+      const isCode = type === "code";
+      $("delModalTitle").textContent = isCode ? "🗑️ حذف الكود" : "🗑️ حذف الجهاز (ID)";
+      $("delTargetId").textContent = id;
+      $("delModalDesc").textContent = isCode
+        ? "متأكد إنك عايز تحذف الكود ده نهائياً من Firebase؟"
+        : "متأكد إنك عايز تحذف الجهاز ده نهائياً من Firebase؟";
+      $("delConfirmBtn").disabled = false;
+      $("deleteModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      $("deleteModal").classList.add("hidden");
+      deleteTarget = null;
+    }
+
+    $("delCancelBtn").addEventListener("click", closeDeleteModal);
+    $("delCancelTopBtn").addEventListener("click", closeDeleteModal);
+    $("deleteModal").addEventListener("click", (e) => {
+      if (e.target === $("deleteModal")) closeDeleteModal();
+    });
+
+    $("delConfirmBtn").addEventListener("click", async () => {
+      if (!deleteTarget) return;
+      const { type, id } = deleteTarget;
+      const col = type === "code" ? COLLECTION : DEVICE_COLLECTION;
+      $("delConfirmBtn").disabled = true;
+      try {
+        await db.collection(col).doc(id).delete();
+        closeDeleteModal();
+        showToast(type === "code" ? "تم حذف الكود ✓" : "تم حذف الجهاز ✓");
+        if (type === "code") loadCodes();
+        else loadDevices();
+      } catch (e) {
+        $("delConfirmBtn").disabled = false;
+        showToast("فشل الحذف: " + (e.message || e));
+      }
+    });
   </script>
 </body>
 </html>

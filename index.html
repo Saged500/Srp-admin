@@ -201,6 +201,29 @@
       </div>
 
       <div class="card">
+      <h2 style="margin:0 0 10px;font-size:1.05rem;">التفعيل المباشر بالـ Device ID (بدون كود)</h2>
+      <div class="field">
+        <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
+        <input id="deviceIdInput" type="text" placeholder="الصق معرّف الجهاز هنا" />
+      </div>
+      <div class="field">
+        <label for="deviceNameInput">اسم العميل / ملاحظة (اختياري)</label>
+        <input id="deviceNameInput" type="text" placeholder="مثال: أحمد - موبايل Realme" />
+      </div>
+      <div class="field">
+        <label for="deviceDurationSelect">مدة الاشتراك</label>
+        <select id="deviceDurationSelect">
+          <option value="2">يومين</option>
+          <option value="30" selected>شهر (30 يوم)</option>
+          <option value="365">سنة (365 يوم)</option>
+          <option value="0">مدى الحياة</option>
+        </select>
+      </div>
+      <button id="btnActivateDevice" class="btn btn-primary" style="width:100%;">تفعيل الجهاز الآن ✓</button>
+      <div id="devicesList" style="margin-top:12px;"></div>
+    </div>
+
+      <div class="card">
         <h2>
           <span>🎲 توليد دفعة أكواد جديدة</span>
           <button id="logoutBtn" class="btn btn-secondary btn-small">خروج</button>
@@ -260,31 +283,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast">تم النسخ ✓
-    <div class="card">
-      <h2 style="margin:0 0 10px;font-size:1.05rem;">التفعيل المباشر بالـ Device ID (بدون كود)</h2>
-      <div class="field">
-        <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
-        <input id="deviceIdInput" type="text" placeholder="الصق معرّف الجهاز هنا" />
-      </div>
-      <div class="field">
-        <label for="deviceNameInput">اسم العميل / ملاحظة (اختياري)</label>
-        <input id="deviceNameInput" type="text" placeholder="مثال: أحمد - موبايل Realme" />
-      </div>
-      <div class="field">
-        <label for="deviceDurationSelect">مدة الاشتراك</label>
-        <select id="deviceDurationSelect">
-          <option value="2">يومين</option>
-          <option value="30" selected>شهر (30 يوم)</option>
-          <option value="365">سنة (365 يوم)</option>
-          <option value="0">مدى الحياة</option>
-        </select>
-      </div>
-      <button id="btnActivateDevice" class="btn btn-primary" style="width:100%;">تفعيل الجهاز الآن ✓</button>
-      <div id="devicesList" style="margin-top:12px;"></div>
-    </div>
-
-  </div>
+  <div id="toast" class="toast">تم النسخ ✓</div>
 
   <script>
     const firebaseConfig = {
